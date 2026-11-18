@@ -1867,6 +1867,9 @@ impl<'a> MessageBuilder<'a> {
     public_key: &str,
     hostname: &str,
     invite_token: &str,
+    app_version: &str,
+    app_type: message::ClientAppType,
+    os_type: &str,
   ) -> Vec<u8> {
     let header = self.build_header(MessageType::WG_JOIN_NETWORK);
     let network_id = self.builder.create_string(network_id);
@@ -1878,6 +1881,16 @@ impl<'a> MessageBuilder<'a> {
     } else {
       Some(self.builder.create_string(invite_token))
     };
+    let app_version = if app_version.is_empty() {
+      None
+    } else {
+      Some(self.builder.create_string(app_version))
+    };
+    let os_type = if os_type.is_empty() {
+      None
+    } else {
+      Some(self.builder.create_string(os_type))
+    };
 
     let body = WGJoinNetworkRequest::create(
       &mut self.builder,
@@ -1887,6 +1900,9 @@ impl<'a> MessageBuilder<'a> {
         public_key: Some(public_key),
         hostname: Some(hostname),
         invite_token,
+        app_version,
+        app_type,
+        os_type,
       },
     );
 

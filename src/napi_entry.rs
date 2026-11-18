@@ -1880,6 +1880,10 @@ impl JsEdgeClient {
     public_key: String,
     hostname: Option<String>,
     invite_token: Option<String>,
+    app_version: Option<String>,
+    /// ClientAppType wire enum (0=UNKNOWN, 1=DESKTOP, 2=LINUX_CLIENT).
+    app_type: Option<u8>,
+    os_type: Option<String>,
   ) -> Result<JsWGJoinNetworkResult> {
     let client = self.get_client().await?;
     let result = client
@@ -1889,6 +1893,9 @@ impl JsEdgeClient {
         &public_key,
         hostname.as_deref().unwrap_or(""),
         invite_token.as_deref().unwrap_or(""),
+        app_version.as_deref().unwrap_or(""),
+        crate::protocol::generated::message::ClientAppType(app_type.unwrap_or_default()),
+        os_type.as_deref().unwrap_or(""),
       )
       .await
       .map_err(Error::from)?;

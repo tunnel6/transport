@@ -18,12 +18,21 @@ pub use protocol::compatibility::{PROTOCOL_MAJOR, PROTOCOL_MINOR};
 // Re-export protocol types needed by downstream crates (e.g. yat-network)
 pub mod protocol_types {
   pub use crate::protocol::generated::message::{
-    WGPathBusinessEvidenceT, WGPathCandidateKind, WGPathCandidateT, WGPathError,
+    ClientAppType, WGPathBusinessEvidenceT, WGPathCandidateKind, WGPathCandidateT, WGPathError,
     WGPathMemberContextT, WGPathModeReason, WGPathModeSettingT, WGPathRequestKind,
     WGPathPhase, WGPathPlanT, WGPathReportKind, WGPathReportT,
     WGPathRequestT, WGPathRuntimeReportT, WGPathType, WGPathVersionT, WGRelayMode,
   };
   pub use crate::protocol::message::{TunnelChannelStartSpecData, TunnelDefinitionData};
+
+  /// Resolve a wire enum code to ClientAppType (UNKNOWN above 2).
+  pub fn client_app_type_from_code(code: u8) -> ClientAppType {
+    match code {
+      1 => ClientAppType::DESKTOP,
+      2 => ClientAppType::LINUX_CLIENT,
+      _ => ClientAppType::UNKNOWN,
+    }
+  }
 }
 
 // Re-export WG protocol types for yat-network session conversion.

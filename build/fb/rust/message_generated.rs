@@ -1382,6 +1382,96 @@ impl<'a> flatbuffers::Verifiable for TunnelEventAction {
 
 impl flatbuffers::SimpleToVerifyInSlice for TunnelEventAction {}
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
+pub const ENUM_MIN_CLIENT_APP_TYPE: u8 = 0;
+#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
+pub const ENUM_MAX_CLIENT_APP_TYPE: u8 = 2;
+#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
+#[allow(non_camel_case_types)]
+pub const ENUM_VALUES_CLIENT_APP_TYPE: [ClientAppType; 3] = [
+  ClientAppType::UNKNOWN,
+  ClientAppType::DESKTOP,
+  ClientAppType::LINUX_CLIENT,
+];
+
+/// 客户端产品类型。新增类型必须追加在末尾，保持已有枚举值稳定。
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[repr(transparent)]
+pub struct ClientAppType(pub u8);
+#[allow(non_upper_case_globals)]
+impl ClientAppType {
+  pub const UNKNOWN: Self = Self(0);
+  pub const DESKTOP: Self = Self(1);
+  pub const LINUX_CLIENT: Self = Self(2);
+
+  pub const ENUM_MIN: u8 = 0;
+  pub const ENUM_MAX: u8 = 2;
+  pub const ENUM_VALUES: &'static [Self] = &[
+    Self::UNKNOWN,
+    Self::DESKTOP,
+    Self::LINUX_CLIENT,
+  ];
+  /// Returns the variant's name or "" if unknown.
+  pub fn variant_name(self) -> Option<&'static str> {
+    match self {
+      Self::UNKNOWN => Some("UNKNOWN"),
+      Self::DESKTOP => Some("DESKTOP"),
+      Self::LINUX_CLIENT => Some("LINUX_CLIENT"),
+      _ => None,
+    }
+  }
+}
+impl core::fmt::Debug for ClientAppType {
+  fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
+    if let Some(name) = self.variant_name() {
+      f.write_str(name)
+    } else {
+      f.write_fmt(format_args!("<UNKNOWN {:?}>", self.0))
+    }
+  }
+}
+impl<'a> flatbuffers::Follow<'a> for ClientAppType {
+  type Inner = Self;
+  #[inline]
+  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
+    let b = flatbuffers::read_scalar_at::<u8>(buf, loc);
+    Self(b)
+  }
+}
+
+impl flatbuffers::Push for ClientAppType {
+    type Output = ClientAppType;
+    #[inline]
+    unsafe fn push(&self, dst: &mut [u8], _written_len: usize) {
+        flatbuffers::emplace_scalar::<u8>(dst, self.0);
+    }
+}
+
+impl flatbuffers::EndianScalar for ClientAppType {
+  type Scalar = u8;
+  #[inline]
+  fn to_little_endian(self) -> u8 {
+    self.0.to_le()
+  }
+  #[inline]
+  #[allow(clippy::wrong_self_convention)]
+  fn from_little_endian(v: u8) -> Self {
+    let b = u8::from_le(v);
+    Self(b)
+  }
+}
+
+impl<'a> flatbuffers::Verifiable for ClientAppType {
+  #[inline]
+  fn run_verifier(
+    v: &mut flatbuffers::Verifier, pos: usize
+  ) -> Result<(), flatbuffers::InvalidFlatbuffer> {
+    use self::flatbuffers::Verifiable;
+    u8::run_verifier(v, pos)
+  }
+}
+
+impl flatbuffers::SimpleToVerifyInSlice for ClientAppType {}
+#[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 pub const ENUM_MIN_ERROR_CODE: u32 = 0;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 pub const ENUM_MAX_ERROR_CODE: u32 = 9999;
@@ -27279,6 +27369,9 @@ impl<'a> WGJoinNetworkRequest<'a> {
   pub const VT_PUBLIC_KEY: flatbuffers::VOffsetT = 8;
   pub const VT_HOSTNAME: flatbuffers::VOffsetT = 10;
   pub const VT_INVITE_TOKEN: flatbuffers::VOffsetT = 12;
+  pub const VT_APP_VERSION: flatbuffers::VOffsetT = 14;
+  pub const VT_OS_TYPE: flatbuffers::VOffsetT = 16;
+  pub const VT_APP_TYPE: flatbuffers::VOffsetT = 18;
 
   #[inline]
   pub unsafe fn init_from_table(table: flatbuffers::Table<'a>) -> Self {
@@ -27290,11 +27383,14 @@ impl<'a> WGJoinNetworkRequest<'a> {
     args: &'args WGJoinNetworkRequestArgs<'args>
   ) -> flatbuffers::WIPOffset<WGJoinNetworkRequest<'bldr>> {
     let mut builder = WGJoinNetworkRequestBuilder::new(_fbb);
+    if let Some(x) = args.os_type { builder.add_os_type(x); }
+    if let Some(x) = args.app_version { builder.add_app_version(x); }
     if let Some(x) = args.invite_token { builder.add_invite_token(x); }
     if let Some(x) = args.hostname { builder.add_hostname(x); }
     if let Some(x) = args.public_key { builder.add_public_key(x); }
     if let Some(x) = args.client_id { builder.add_client_id(x); }
     if let Some(x) = args.network_id { builder.add_network_id(x); }
+    builder.add_app_type(args.app_type);
     builder.finish()
   }
 
@@ -27314,12 +27410,22 @@ impl<'a> WGJoinNetworkRequest<'a> {
     let invite_token = self.invite_token().map(|x| {
       x.to_string()
     });
+    let app_version = self.app_version().map(|x| {
+      x.to_string()
+    });
+    let os_type = self.os_type().map(|x| {
+      x.to_string()
+    });
+    let app_type = self.app_type();
     WGJoinNetworkRequestT {
       network_id,
       client_id,
       public_key,
       hostname,
       invite_token,
+      app_version,
+      os_type,
+      app_type,
     }
   }
 
@@ -27358,6 +27464,27 @@ impl<'a> WGJoinNetworkRequest<'a> {
     // which contains a valid value in this slot
     unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<&str>>(WGJoinNetworkRequest::VT_INVITE_TOKEN, None)}
   }
+  #[inline]
+  pub fn app_version(&self) -> Option<&'a str> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<&str>>(WGJoinNetworkRequest::VT_APP_VERSION, None)}
+  }
+  #[inline]
+  pub fn os_type(&self) -> Option<&'a str> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<&str>>(WGJoinNetworkRequest::VT_OS_TYPE, None)}
+  }
+  #[inline]
+  pub fn app_type(&self) -> ClientAppType {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<ClientAppType>(WGJoinNetworkRequest::VT_APP_TYPE, Some(ClientAppType::UNKNOWN)).unwrap()}
+  }
 }
 
 impl flatbuffers::Verifiable for WGJoinNetworkRequest<'_> {
@@ -27372,6 +27499,9 @@ impl flatbuffers::Verifiable for WGJoinNetworkRequest<'_> {
      .visit_field::<flatbuffers::ForwardsUOffset<&str>>("public_key", Self::VT_PUBLIC_KEY, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<&str>>("hostname", Self::VT_HOSTNAME, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<&str>>("invite_token", Self::VT_INVITE_TOKEN, false)?
+     .visit_field::<flatbuffers::ForwardsUOffset<&str>>("app_version", Self::VT_APP_VERSION, false)?
+     .visit_field::<flatbuffers::ForwardsUOffset<&str>>("os_type", Self::VT_OS_TYPE, false)?
+     .visit_field::<ClientAppType>("app_type", Self::VT_APP_TYPE, false)?
      .finish();
     Ok(())
   }
@@ -27382,6 +27512,9 @@ pub struct WGJoinNetworkRequestArgs<'a> {
     pub public_key: Option<flatbuffers::WIPOffset<&'a str>>,
     pub hostname: Option<flatbuffers::WIPOffset<&'a str>>,
     pub invite_token: Option<flatbuffers::WIPOffset<&'a str>>,
+    pub app_version: Option<flatbuffers::WIPOffset<&'a str>>,
+    pub os_type: Option<flatbuffers::WIPOffset<&'a str>>,
+    pub app_type: ClientAppType,
 }
 impl<'a> Default for WGJoinNetworkRequestArgs<'a> {
   #[inline]
@@ -27392,6 +27525,9 @@ impl<'a> Default for WGJoinNetworkRequestArgs<'a> {
       public_key: None,
       hostname: None,
       invite_token: None,
+      app_version: None,
+      os_type: None,
+      app_type: ClientAppType::UNKNOWN,
     }
   }
 }
@@ -27422,6 +27558,18 @@ impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> WGJoinNetworkRequestBuilder<'a,
     self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(WGJoinNetworkRequest::VT_INVITE_TOKEN, invite_token);
   }
   #[inline]
+  pub fn add_app_version(&mut self, app_version: flatbuffers::WIPOffset<&'b  str>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(WGJoinNetworkRequest::VT_APP_VERSION, app_version);
+  }
+  #[inline]
+  pub fn add_os_type(&mut self, os_type: flatbuffers::WIPOffset<&'b  str>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(WGJoinNetworkRequest::VT_OS_TYPE, os_type);
+  }
+  #[inline]
+  pub fn add_app_type(&mut self, app_type: ClientAppType) {
+    self.fbb_.push_slot::<ClientAppType>(WGJoinNetworkRequest::VT_APP_TYPE, app_type, ClientAppType::UNKNOWN);
+  }
+  #[inline]
   pub fn new(_fbb: &'b mut flatbuffers::FlatBufferBuilder<'a, A>) -> WGJoinNetworkRequestBuilder<'a, 'b, A> {
     let start = _fbb.start_table();
     WGJoinNetworkRequestBuilder {
@@ -27444,6 +27592,9 @@ impl core::fmt::Debug for WGJoinNetworkRequest<'_> {
       ds.field("public_key", &self.public_key());
       ds.field("hostname", &self.hostname());
       ds.field("invite_token", &self.invite_token());
+      ds.field("app_version", &self.app_version());
+      ds.field("os_type", &self.os_type());
+      ds.field("app_type", &self.app_type());
       ds.finish()
   }
 }
@@ -27455,6 +27606,9 @@ pub struct WGJoinNetworkRequestT {
   pub public_key: Option<String>,
   pub hostname: Option<String>,
   pub invite_token: Option<String>,
+  pub app_version: Option<String>,
+  pub os_type: Option<String>,
+  pub app_type: ClientAppType,
 }
 impl Default for WGJoinNetworkRequestT {
   fn default() -> Self {
@@ -27464,6 +27618,9 @@ impl Default for WGJoinNetworkRequestT {
       public_key: None,
       hostname: None,
       invite_token: None,
+      app_version: None,
+      os_type: None,
+      app_type: ClientAppType::UNKNOWN,
     }
   }
 }
@@ -27487,12 +27644,22 @@ impl WGJoinNetworkRequestT {
     let invite_token = self.invite_token.as_ref().map(|x|{
       _fbb.create_string(x)
     });
+    let app_version = self.app_version.as_ref().map(|x|{
+      _fbb.create_string(x)
+    });
+    let os_type = self.os_type.as_ref().map(|x|{
+      _fbb.create_string(x)
+    });
+    let app_type = self.app_type;
     WGJoinNetworkRequest::create(_fbb, &WGJoinNetworkRequestArgs{
       network_id,
       client_id,
       public_key,
       hostname,
       invite_token,
+      app_version,
+      os_type,
+      app_type,
     })
   }
 }

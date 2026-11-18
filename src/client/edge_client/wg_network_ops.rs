@@ -41,6 +41,9 @@ pub(super) trait WGNetworkOps {
     public_key: &str,
     hostname: &str,
     invite_token: &str,
+    app_version: &str,
+    app_type: crate::protocol::generated::message::ClientAppType,
+    os_type: &str,
   ) -> Result<WGJoinNetworkResponseData>;
   async fn leave_wg_network(
     &self,
@@ -124,6 +127,9 @@ impl WGNetworkOps for EdgeClient {
     public_key: &str,
     hostname: &str,
     invite_token: &str,
+    app_version: &str,
+    app_type: crate::protocol::generated::message::ClientAppType,
+    os_type: &str,
   ) -> Result<WGJoinNetworkResponseData> {
     EdgeClient::join_wg_network(
       self,
@@ -132,6 +138,9 @@ impl WGNetworkOps for EdgeClient {
       public_key,
       hostname,
       invite_token,
+      app_version,
+      app_type,
+      os_type,
     )
     .await
   }
@@ -324,6 +333,9 @@ impl EdgeClient {
     public_key: &str,
     hostname: &str,
     invite_token: &str,
+    app_version: &str,
+    app_type: crate::protocol::generated::message::ClientAppType,
+    os_type: &str,
   ) -> Result<WGJoinNetworkResponseData> {
     let normalized_network_id = network_id.trim();
     let normalized_client_id = client_id.trim();
@@ -351,6 +363,9 @@ impl EdgeClient {
       public_key.trim(),
       hostname.trim(),
       invite_token.trim(),
+      app_version.trim(),
+      app_type,
+      os_type.trim(),
     );
 
     let response_data = self
