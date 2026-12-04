@@ -479,6 +479,16 @@ pub struct JsWGNetworkDetail {
   pub coordinator_edge_id: String,
 }
 
+/// WG 成员声明的 ingress 前缀
+#[napi(object)]
+pub struct JsWgIngressPrefix {
+  pub prefix: String,
+  pub kind: u32,
+  pub mode: u32,
+  pub approved: bool,
+  pub note: String,
+}
+
 /// WG 网络成员
 #[napi(object)]
 pub struct JsWGNetworkMember {
@@ -500,6 +510,7 @@ pub struct JsWGNetworkMember {
   pub observed_endpoint: String,
   pub observed_at: f64,
   pub membership_generation: String,
+  pub ingress_prefixes: Vec<JsWgIngressPrefix>,
 }
 
 /// WG relay 节点信息
@@ -1018,6 +1029,17 @@ fn to_js_wg_network_member(
     observed_endpoint: value.observed_endpoint,
     observed_at: value.observed_at as f64,
     membership_generation: value.membership_generation,
+    ingress_prefixes: value
+      .ingress_prefixes
+      .into_iter()
+      .map(|prefix| JsWgIngressPrefix {
+        prefix: prefix.prefix,
+        kind: prefix.kind as u32,
+        mode: prefix.mode as u32,
+        approved: prefix.approved,
+        note: prefix.note,
+      })
+      .collect(),
   }
 }
 
@@ -3075,6 +3097,7 @@ mod tests {
       observed_endpoint: "203.0.113.10:51820".to_owned(),
       observed_at: 1725000000000,
       membership_generation: "membership-1".into(),
+      ingress_prefixes: vec![],
     });
 
     assert_eq!(member.membership_generation, "membership-1");

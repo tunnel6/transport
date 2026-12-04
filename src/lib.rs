@@ -37,10 +37,10 @@ pub mod protocol_types {
 
 // Re-export WG protocol types for yat-network session conversion.
 pub use crate::protocol::message::{
-  WGPathVersionData, WGPathReportData, WGPathPairRuntimeData, WGPathModeSettingData,
-  WGAvailableDeviceData, WGNetworkDetailData, WGNetworkMemberData, WGNetworkRuntimeSnapshotData,
-  WGNetworkSummaryData, WGLANPeerEndpointData, WGPeerEndpointObservationData, WGPeerSessionRuntimeData,
-  WGRelayNodeInfoData, WGRelayPeerEndpointInfoData,
+  WGAvailableDeviceData, WGIngressPrefixData, WGLANPeerEndpointData, WGNetworkDetailData,
+  WGNetworkMemberData, WGNetworkRuntimeSnapshotData, WGNetworkSummaryData, WGPathModeSettingData,
+  WGPathPairRuntimeData, WGPathReportData, WGPathVersionData, WGPeerEndpointObservationData,
+  WGPeerSessionRuntimeData, WGRelayNodeInfoData, WGRelayPeerEndpointInfoData,
 };
 
 // Re-export Edge/Tunnel status types for yat-network session conversion.

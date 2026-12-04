@@ -480,6 +480,16 @@ pub struct WGNetworkDetailData {
   pub coordinator_edge_id: String,
 }
 
+/// WG 成员声明的 ingress 前缀。Edge 在快照里只下发已审批条目。
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct WGIngressPrefixData {
+  pub prefix: String,
+  pub kind: u8,
+  pub mode: u8,
+  pub approved: bool,
+  pub note: String,
+}
+
 /// WG 网络成员
 #[derive(Debug, Clone, Serialize, Default)]
 pub struct WGNetworkMemberData {
@@ -502,6 +512,8 @@ pub struct WGNetworkMemberData {
   pub observed_at: u64,
   /// Edge-issued identity generation; empty for legacy/ineligible members.
   pub membership_generation: String,
+  /// Approved ingress prefixes compiled into this peer's AllowedIPs.
+  pub ingress_prefixes: Vec<WGIngressPrefixData>,
 }
 
 /// WG relay 节点信息
@@ -2048,6 +2060,8 @@ impl<'a> MessageBuilder<'a> {
         member_id: Some(member_id),
         new_ip: Some(new_ip),
         new_hostname: Some(new_hostname),
+        ingress_prefixes: None,
+        replace_ingress: false,
       },
     );
 
@@ -2371,6 +2385,22 @@ fn parse_wg_network_member_info(info: message::WGNetworkMemberInfo<'_>) -> WGNet
     observed_endpoint: info.observed_endpoint().unwrap_or("").to_string(),
     observed_at: info.observed_at(),
     membership_generation: info.membership_generation().unwrap_or("").to_string(),
+    ingress_prefixes: {
+      let mut prefixes = Vec::new();
+      if let Some(items) = info.ingress_prefixes() {
+        for i in 0..items.len() {
+          let item = items.get(i);
+          prefixes.push(WGIngressPrefixData {
+            prefix: item.prefix().unwrap_or("").to_string(),
+            kind: item.kind(),
+            mode: item.mode(),
+            approved: item.approved(),
+            note: item.note().unwrap_or("").to_string(),
+          });
+        }
+      }
+      prefixes
+    },
   }
 }
 

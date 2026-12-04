@@ -97,6 +97,19 @@ mod tests {
       negotiated_protocol_major: major, negotiated_protocol_minor: 0,
       accepted_features: vec![], rejected_features: vec![],
       compatibility_level: level.0, reason_code: reason.0,
+      success: true,
+      session_id: "session".into(),
+      // Must satisfy api/compatibility.json (minimumEdgeVersion = 1.5.0).
+      server_version: "1.5.0".into(),
+      error_code: 0,
+      error_message: String::new(),
+      server_time: 0,
+      negotiated_protocol_major: major,
+      negotiated_protocol_minor: 0,
+      accepted_features: vec![],
+      rejected_features: vec![],
+      compatibility_level: level.0,
+      reason_code: reason.0,
     }
   }
 

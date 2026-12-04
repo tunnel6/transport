@@ -701,10 +701,10 @@ impl flatbuffers::SimpleToVerifyInSlice for CompatibilityLevel {}
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 pub const ENUM_MIN_COMPATIBILITY_REASON_CODE: u16 = 0;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
-pub const ENUM_MAX_COMPATIBILITY_REASON_CODE: u16 = 2005;
+pub const ENUM_MAX_COMPATIBILITY_REASON_CODE: u16 = 2006;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 #[allow(non_camel_case_types)]
-pub const ENUM_VALUES_COMPATIBILITY_REASON_CODE: [CompatibilityReasonCode; 9] = [
+pub const ENUM_VALUES_COMPATIBILITY_REASON_CODE: [CompatibilityReasonCode; 10] = [
   CompatibilityReasonCode::REASON_UNKNOWN,
   CompatibilityReasonCode::OK_FULL,
   CompatibilityReasonCode::OK_DEGRADED_REQUESTED_FEATURE_REJECTED,
@@ -714,6 +714,7 @@ pub const ENUM_VALUES_COMPATIBILITY_REASON_CODE: [CompatibilityReasonCode; 9] = 
   CompatibilityReasonCode::INCOMPATIBLE_P2P_REQUIRED_BUT_UNSUPPORTED,
   CompatibilityReasonCode::INCOMPATIBLE_POLICY_BLOCKED,
   CompatibilityReasonCode::INCOMPATIBLE_SECURITY_BASELINE,
+  CompatibilityReasonCode::INCOMPATIBLE_CAPABILITY_MISSING,
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
@@ -730,9 +731,10 @@ impl CompatibilityReasonCode {
   pub const INCOMPATIBLE_P2P_REQUIRED_BUT_UNSUPPORTED: Self = Self(2003);
   pub const INCOMPATIBLE_POLICY_BLOCKED: Self = Self(2004);
   pub const INCOMPATIBLE_SECURITY_BASELINE: Self = Self(2005);
+  pub const INCOMPATIBLE_CAPABILITY_MISSING: Self = Self(2006);
 
   pub const ENUM_MIN: u16 = 0;
-  pub const ENUM_MAX: u16 = 2005;
+  pub const ENUM_MAX: u16 = 2006;
   pub const ENUM_VALUES: &'static [Self] = &[
     Self::REASON_UNKNOWN,
     Self::OK_FULL,
@@ -743,6 +745,7 @@ impl CompatibilityReasonCode {
     Self::INCOMPATIBLE_P2P_REQUIRED_BUT_UNSUPPORTED,
     Self::INCOMPATIBLE_POLICY_BLOCKED,
     Self::INCOMPATIBLE_SECURITY_BASELINE,
+    Self::INCOMPATIBLE_CAPABILITY_MISSING,
   ];
   /// Returns the variant's name or "" if unknown.
   pub fn variant_name(self) -> Option<&'static str> {
@@ -756,6 +759,7 @@ impl CompatibilityReasonCode {
       Self::INCOMPATIBLE_P2P_REQUIRED_BUT_UNSUPPORTED => Some("INCOMPATIBLE_P2P_REQUIRED_BUT_UNSUPPORTED"),
       Self::INCOMPATIBLE_POLICY_BLOCKED => Some("INCOMPATIBLE_POLICY_BLOCKED"),
       Self::INCOMPATIBLE_SECURITY_BASELINE => Some("INCOMPATIBLE_SECURITY_BASELINE"),
+      Self::INCOMPATIBLE_CAPABILITY_MISSING => Some("INCOMPATIBLE_CAPABILITY_MISSING"),
       _ => None,
     }
   }
@@ -24983,6 +24987,232 @@ impl WGNetworkDetailInfoT {
     })
   }
 }
+pub enum IngressPrefixV1Offset {}
+#[derive(Copy, Clone, PartialEq)]
+
+pub struct IngressPrefixV1<'a> {
+  pub _tab: flatbuffers::Table<'a>,
+}
+
+impl<'a> flatbuffers::Follow<'a> for IngressPrefixV1<'a> {
+  type Inner = IngressPrefixV1<'a>;
+  #[inline]
+  unsafe fn follow(buf: &'a [u8], loc: usize) -> Self::Inner {
+    Self { _tab: flatbuffers::Table::new(buf, loc) }
+  }
+}
+
+impl<'a> IngressPrefixV1<'a> {
+  pub const VT_PREFIX: flatbuffers::VOffsetT = 4;
+  pub const VT_KIND: flatbuffers::VOffsetT = 6;
+  pub const VT_MODE: flatbuffers::VOffsetT = 8;
+  pub const VT_APPROVED: flatbuffers::VOffsetT = 10;
+  pub const VT_NOTE: flatbuffers::VOffsetT = 12;
+
+  #[inline]
+  pub unsafe fn init_from_table(table: flatbuffers::Table<'a>) -> Self {
+    IngressPrefixV1 { _tab: table }
+  }
+  #[allow(unused_mut)]
+  pub fn create<'bldr: 'args, 'args: 'mut_bldr, 'mut_bldr, A: flatbuffers::Allocator + 'bldr>(
+    _fbb: &'mut_bldr mut flatbuffers::FlatBufferBuilder<'bldr, A>,
+    args: &'args IngressPrefixV1Args<'args>
+  ) -> flatbuffers::WIPOffset<IngressPrefixV1<'bldr>> {
+    let mut builder = IngressPrefixV1Builder::new(_fbb);
+    if let Some(x) = args.note { builder.add_note(x); }
+    if let Some(x) = args.prefix { builder.add_prefix(x); }
+    builder.add_approved(args.approved);
+    builder.add_mode(args.mode);
+    builder.add_kind(args.kind);
+    builder.finish()
+  }
+
+  pub fn unpack(&self) -> IngressPrefixV1T {
+    let prefix = self.prefix().map(|x| {
+      x.to_string()
+    });
+    let kind = self.kind();
+    let mode = self.mode();
+    let approved = self.approved();
+    let note = self.note().map(|x| {
+      x.to_string()
+    });
+    IngressPrefixV1T {
+      prefix,
+      kind,
+      mode,
+      approved,
+      note,
+    }
+  }
+
+  #[inline]
+  pub fn prefix(&self) -> Option<&'a str> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<&str>>(IngressPrefixV1::VT_PREFIX, None)}
+  }
+  #[inline]
+  pub fn kind(&self) -> u8 {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<u8>(IngressPrefixV1::VT_KIND, Some(0)).unwrap()}
+  }
+  #[inline]
+  pub fn mode(&self) -> u8 {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<u8>(IngressPrefixV1::VT_MODE, Some(0)).unwrap()}
+  }
+  #[inline]
+  pub fn approved(&self) -> bool {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<bool>(IngressPrefixV1::VT_APPROVED, Some(false)).unwrap()}
+  }
+  #[inline]
+  pub fn note(&self) -> Option<&'a str> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<&str>>(IngressPrefixV1::VT_NOTE, None)}
+  }
+}
+
+impl flatbuffers::Verifiable for IngressPrefixV1<'_> {
+  #[inline]
+  fn run_verifier(
+    v: &mut flatbuffers::Verifier, pos: usize
+  ) -> Result<(), flatbuffers::InvalidFlatbuffer> {
+    use self::flatbuffers::Verifiable;
+    v.visit_table(pos)?
+     .visit_field::<flatbuffers::ForwardsUOffset<&str>>("prefix", Self::VT_PREFIX, false)?
+     .visit_field::<u8>("kind", Self::VT_KIND, false)?
+     .visit_field::<u8>("mode", Self::VT_MODE, false)?
+     .visit_field::<bool>("approved", Self::VT_APPROVED, false)?
+     .visit_field::<flatbuffers::ForwardsUOffset<&str>>("note", Self::VT_NOTE, false)?
+     .finish();
+    Ok(())
+  }
+}
+pub struct IngressPrefixV1Args<'a> {
+    pub prefix: Option<flatbuffers::WIPOffset<&'a str>>,
+    pub kind: u8,
+    pub mode: u8,
+    pub approved: bool,
+    pub note: Option<flatbuffers::WIPOffset<&'a str>>,
+}
+impl<'a> Default for IngressPrefixV1Args<'a> {
+  #[inline]
+  fn default() -> Self {
+    IngressPrefixV1Args {
+      prefix: None,
+      kind: 0,
+      mode: 0,
+      approved: false,
+      note: None,
+    }
+  }
+}
+
+pub struct IngressPrefixV1Builder<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> {
+  fbb_: &'b mut flatbuffers::FlatBufferBuilder<'a, A>,
+  start_: flatbuffers::WIPOffset<flatbuffers::TableUnfinishedWIPOffset>,
+}
+impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> IngressPrefixV1Builder<'a, 'b, A> {
+  #[inline]
+  pub fn add_prefix(&mut self, prefix: flatbuffers::WIPOffset<&'b  str>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(IngressPrefixV1::VT_PREFIX, prefix);
+  }
+  #[inline]
+  pub fn add_kind(&mut self, kind: u8) {
+    self.fbb_.push_slot::<u8>(IngressPrefixV1::VT_KIND, kind, 0);
+  }
+  #[inline]
+  pub fn add_mode(&mut self, mode: u8) {
+    self.fbb_.push_slot::<u8>(IngressPrefixV1::VT_MODE, mode, 0);
+  }
+  #[inline]
+  pub fn add_approved(&mut self, approved: bool) {
+    self.fbb_.push_slot::<bool>(IngressPrefixV1::VT_APPROVED, approved, false);
+  }
+  #[inline]
+  pub fn add_note(&mut self, note: flatbuffers::WIPOffset<&'b  str>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(IngressPrefixV1::VT_NOTE, note);
+  }
+  #[inline]
+  pub fn new(_fbb: &'b mut flatbuffers::FlatBufferBuilder<'a, A>) -> IngressPrefixV1Builder<'a, 'b, A> {
+    let start = _fbb.start_table();
+    IngressPrefixV1Builder {
+      fbb_: _fbb,
+      start_: start,
+    }
+  }
+  #[inline]
+  pub fn finish(self) -> flatbuffers::WIPOffset<IngressPrefixV1<'a>> {
+    let o = self.fbb_.end_table(self.start_);
+    flatbuffers::WIPOffset::new(o.value())
+  }
+}
+
+impl core::fmt::Debug for IngressPrefixV1<'_> {
+  fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    let mut ds = f.debug_struct("IngressPrefixV1");
+      ds.field("prefix", &self.prefix());
+      ds.field("kind", &self.kind());
+      ds.field("mode", &self.mode());
+      ds.field("approved", &self.approved());
+      ds.field("note", &self.note());
+      ds.finish()
+  }
+}
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq)]
+pub struct IngressPrefixV1T {
+  pub prefix: Option<String>,
+  pub kind: u8,
+  pub mode: u8,
+  pub approved: bool,
+  pub note: Option<String>,
+}
+impl Default for IngressPrefixV1T {
+  fn default() -> Self {
+    Self {
+      prefix: None,
+      kind: 0,
+      mode: 0,
+      approved: false,
+      note: None,
+    }
+  }
+}
+impl IngressPrefixV1T {
+  pub fn pack<'b, A: flatbuffers::Allocator + 'b>(
+    &self,
+    _fbb: &mut flatbuffers::FlatBufferBuilder<'b, A>
+  ) -> flatbuffers::WIPOffset<IngressPrefixV1<'b>> {
+    let prefix = self.prefix.as_ref().map(|x|{
+      _fbb.create_string(x)
+    });
+    let kind = self.kind;
+    let mode = self.mode;
+    let approved = self.approved;
+    let note = self.note.as_ref().map(|x|{
+      _fbb.create_string(x)
+    });
+    IngressPrefixV1::create(_fbb, &IngressPrefixV1Args{
+      prefix,
+      kind,
+      mode,
+      approved,
+      note,
+    })
+  }
+}
 pub enum WGNetworkMemberInfoOffset {}
 #[derive(Copy, Clone, PartialEq)]
 
@@ -25017,6 +25247,7 @@ impl<'a> WGNetworkMemberInfo<'a> {
   pub const VT_OBSERVED_ENDPOINT: flatbuffers::VOffsetT = 34;
   pub const VT_OBSERVED_AT: flatbuffers::VOffsetT = 36;
   pub const VT_MEMBERSHIP_GENERATION: flatbuffers::VOffsetT = 38;
+  pub const VT_INGRESS_PREFIXES: flatbuffers::VOffsetT = 40;
 
   #[inline]
   pub unsafe fn init_from_table(table: flatbuffers::Table<'a>) -> Self {
@@ -25032,6 +25263,7 @@ impl<'a> WGNetworkMemberInfo<'a> {
     builder.add_updated_at(args.updated_at);
     builder.add_last_seen_at(args.last_seen_at);
     builder.add_joined_at(args.joined_at);
+    if let Some(x) = args.ingress_prefixes { builder.add_ingress_prefixes(x); }
     if let Some(x) = args.membership_generation { builder.add_membership_generation(x); }
     if let Some(x) = args.observed_endpoint { builder.add_observed_endpoint(x); }
     if let Some(x) = args.public_key_fingerprint { builder.add_public_key_fingerprint(x); }
@@ -25088,6 +25320,9 @@ impl<'a> WGNetworkMemberInfo<'a> {
     let membership_generation = self.membership_generation().map(|x| {
       x.to_string()
     });
+    let ingress_prefixes = self.ingress_prefixes().map(|x| {
+      x.iter().map(|t| t.unpack()).collect()
+    });
     WGNetworkMemberInfoT {
       member_id,
       network_id,
@@ -25107,6 +25342,7 @@ impl<'a> WGNetworkMemberInfo<'a> {
       observed_endpoint,
       observed_at,
       membership_generation,
+      ingress_prefixes,
     }
   }
 
@@ -25236,6 +25472,13 @@ impl<'a> WGNetworkMemberInfo<'a> {
     // which contains a valid value in this slot
     unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<&str>>(WGNetworkMemberInfo::VT_MEMBERSHIP_GENERATION, None)}
   }
+  #[inline]
+  pub fn ingress_prefixes(&self) -> Option<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<IngressPrefixV1<'a>>>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<IngressPrefixV1>>>>(WGNetworkMemberInfo::VT_INGRESS_PREFIXES, None)}
+  }
 }
 
 impl flatbuffers::Verifiable for WGNetworkMemberInfo<'_> {
@@ -25263,6 +25506,7 @@ impl flatbuffers::Verifiable for WGNetworkMemberInfo<'_> {
      .visit_field::<flatbuffers::ForwardsUOffset<&str>>("observed_endpoint", Self::VT_OBSERVED_ENDPOINT, false)?
      .visit_field::<u64>("observed_at", Self::VT_OBSERVED_AT, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<&str>>("membership_generation", Self::VT_MEMBERSHIP_GENERATION, false)?
+     .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<IngressPrefixV1>>>>("ingress_prefixes", Self::VT_INGRESS_PREFIXES, false)?
      .finish();
     Ok(())
   }
@@ -25286,6 +25530,7 @@ pub struct WGNetworkMemberInfoArgs<'a> {
     pub observed_endpoint: Option<flatbuffers::WIPOffset<&'a str>>,
     pub observed_at: u64,
     pub membership_generation: Option<flatbuffers::WIPOffset<&'a str>>,
+    pub ingress_prefixes: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<IngressPrefixV1<'a>>>>>,
 }
 impl<'a> Default for WGNetworkMemberInfoArgs<'a> {
   #[inline]
@@ -25309,6 +25554,7 @@ impl<'a> Default for WGNetworkMemberInfoArgs<'a> {
       observed_endpoint: None,
       observed_at: 0,
       membership_generation: None,
+      ingress_prefixes: None,
     }
   }
 }
@@ -25391,6 +25637,10 @@ impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> WGNetworkMemberInfoBuilder<'a, 
     self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(WGNetworkMemberInfo::VT_MEMBERSHIP_GENERATION, membership_generation);
   }
   #[inline]
+  pub fn add_ingress_prefixes(&mut self, ingress_prefixes: flatbuffers::WIPOffset<flatbuffers::Vector<'b , flatbuffers::ForwardsUOffset<IngressPrefixV1<'b >>>>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(WGNetworkMemberInfo::VT_INGRESS_PREFIXES, ingress_prefixes);
+  }
+  #[inline]
   pub fn new(_fbb: &'b mut flatbuffers::FlatBufferBuilder<'a, A>) -> WGNetworkMemberInfoBuilder<'a, 'b, A> {
     let start = _fbb.start_table();
     WGNetworkMemberInfoBuilder {
@@ -25426,6 +25676,7 @@ impl core::fmt::Debug for WGNetworkMemberInfo<'_> {
       ds.field("observed_endpoint", &self.observed_endpoint());
       ds.field("observed_at", &self.observed_at());
       ds.field("membership_generation", &self.membership_generation());
+      ds.field("ingress_prefixes", &self.ingress_prefixes());
       ds.finish()
   }
 }
@@ -25450,6 +25701,7 @@ pub struct WGNetworkMemberInfoT {
   pub observed_endpoint: Option<String>,
   pub observed_at: u64,
   pub membership_generation: Option<String>,
+  pub ingress_prefixes: Option<Vec<IngressPrefixV1T>>,
 }
 impl Default for WGNetworkMemberInfoT {
   fn default() -> Self {
@@ -25472,6 +25724,7 @@ impl Default for WGNetworkMemberInfoT {
       observed_endpoint: None,
       observed_at: 0,
       membership_generation: None,
+      ingress_prefixes: None,
     }
   }
 }
@@ -25518,6 +25771,9 @@ impl WGNetworkMemberInfoT {
     let membership_generation = self.membership_generation.as_ref().map(|x|{
       _fbb.create_string(x)
     });
+    let ingress_prefixes = self.ingress_prefixes.as_ref().map(|x|{
+      let w: Vec<_> = x.iter().map(|t| t.pack(_fbb)).collect();_fbb.create_vector(&w)
+    });
     WGNetworkMemberInfo::create(_fbb, &WGNetworkMemberInfoArgs{
       member_id,
       network_id,
@@ -25537,6 +25793,7 @@ impl WGNetworkMemberInfoT {
       observed_endpoint,
       observed_at,
       membership_generation,
+      ingress_prefixes,
     })
   }
 }
@@ -29859,6 +30116,8 @@ impl<'a> WGUpdateMemberRequest<'a> {
   pub const VT_MEMBER_ID: flatbuffers::VOffsetT = 6;
   pub const VT_NEW_IP: flatbuffers::VOffsetT = 8;
   pub const VT_NEW_HOSTNAME: flatbuffers::VOffsetT = 10;
+  pub const VT_INGRESS_PREFIXES: flatbuffers::VOffsetT = 12;
+  pub const VT_REPLACE_INGRESS: flatbuffers::VOffsetT = 14;
 
   #[inline]
   pub unsafe fn init_from_table(table: flatbuffers::Table<'a>) -> Self {
@@ -29870,10 +30129,12 @@ impl<'a> WGUpdateMemberRequest<'a> {
     args: &'args WGUpdateMemberRequestArgs<'args>
   ) -> flatbuffers::WIPOffset<WGUpdateMemberRequest<'bldr>> {
     let mut builder = WGUpdateMemberRequestBuilder::new(_fbb);
+    if let Some(x) = args.ingress_prefixes { builder.add_ingress_prefixes(x); }
     if let Some(x) = args.new_hostname { builder.add_new_hostname(x); }
     if let Some(x) = args.new_ip { builder.add_new_ip(x); }
     if let Some(x) = args.member_id { builder.add_member_id(x); }
     if let Some(x) = args.network_id { builder.add_network_id(x); }
+    builder.add_replace_ingress(args.replace_ingress);
     builder.finish()
   }
 
@@ -29890,11 +30151,17 @@ impl<'a> WGUpdateMemberRequest<'a> {
     let new_hostname = self.new_hostname().map(|x| {
       x.to_string()
     });
+    let ingress_prefixes = self.ingress_prefixes().map(|x| {
+      x.iter().map(|t| t.unpack()).collect()
+    });
+    let replace_ingress = self.replace_ingress();
     WGUpdateMemberRequestT {
       network_id,
       member_id,
       new_ip,
       new_hostname,
+      ingress_prefixes,
+      replace_ingress,
     }
   }
 
@@ -29926,6 +30193,20 @@ impl<'a> WGUpdateMemberRequest<'a> {
     // which contains a valid value in this slot
     unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<&str>>(WGUpdateMemberRequest::VT_NEW_HOSTNAME, None)}
   }
+  #[inline]
+  pub fn ingress_prefixes(&self) -> Option<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<IngressPrefixV1<'a>>>> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<IngressPrefixV1>>>>(WGUpdateMemberRequest::VT_INGRESS_PREFIXES, None)}
+  }
+  #[inline]
+  pub fn replace_ingress(&self) -> bool {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<bool>(WGUpdateMemberRequest::VT_REPLACE_INGRESS, Some(false)).unwrap()}
+  }
 }
 
 impl flatbuffers::Verifiable for WGUpdateMemberRequest<'_> {
@@ -29939,6 +30220,8 @@ impl flatbuffers::Verifiable for WGUpdateMemberRequest<'_> {
      .visit_field::<flatbuffers::ForwardsUOffset<&str>>("member_id", Self::VT_MEMBER_ID, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<&str>>("new_ip", Self::VT_NEW_IP, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<&str>>("new_hostname", Self::VT_NEW_HOSTNAME, false)?
+     .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<IngressPrefixV1>>>>("ingress_prefixes", Self::VT_INGRESS_PREFIXES, false)?
+     .visit_field::<bool>("replace_ingress", Self::VT_REPLACE_INGRESS, false)?
      .finish();
     Ok(())
   }
@@ -29948,6 +30231,8 @@ pub struct WGUpdateMemberRequestArgs<'a> {
     pub member_id: Option<flatbuffers::WIPOffset<&'a str>>,
     pub new_ip: Option<flatbuffers::WIPOffset<&'a str>>,
     pub new_hostname: Option<flatbuffers::WIPOffset<&'a str>>,
+    pub ingress_prefixes: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<IngressPrefixV1<'a>>>>>,
+    pub replace_ingress: bool,
 }
 impl<'a> Default for WGUpdateMemberRequestArgs<'a> {
   #[inline]
@@ -29957,6 +30242,8 @@ impl<'a> Default for WGUpdateMemberRequestArgs<'a> {
       member_id: None,
       new_ip: None,
       new_hostname: None,
+      ingress_prefixes: None,
+      replace_ingress: false,
     }
   }
 }
@@ -29983,6 +30270,14 @@ impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> WGUpdateMemberRequestBuilder<'a
     self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(WGUpdateMemberRequest::VT_NEW_HOSTNAME, new_hostname);
   }
   #[inline]
+  pub fn add_ingress_prefixes(&mut self, ingress_prefixes: flatbuffers::WIPOffset<flatbuffers::Vector<'b , flatbuffers::ForwardsUOffset<IngressPrefixV1<'b >>>>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(WGUpdateMemberRequest::VT_INGRESS_PREFIXES, ingress_prefixes);
+  }
+  #[inline]
+  pub fn add_replace_ingress(&mut self, replace_ingress: bool) {
+    self.fbb_.push_slot::<bool>(WGUpdateMemberRequest::VT_REPLACE_INGRESS, replace_ingress, false);
+  }
+  #[inline]
   pub fn new(_fbb: &'b mut flatbuffers::FlatBufferBuilder<'a, A>) -> WGUpdateMemberRequestBuilder<'a, 'b, A> {
     let start = _fbb.start_table();
     WGUpdateMemberRequestBuilder {
@@ -30004,6 +30299,8 @@ impl core::fmt::Debug for WGUpdateMemberRequest<'_> {
       ds.field("member_id", &self.member_id());
       ds.field("new_ip", &self.new_ip());
       ds.field("new_hostname", &self.new_hostname());
+      ds.field("ingress_prefixes", &self.ingress_prefixes());
+      ds.field("replace_ingress", &self.replace_ingress());
       ds.finish()
   }
 }
@@ -30014,6 +30311,8 @@ pub struct WGUpdateMemberRequestT {
   pub member_id: Option<String>,
   pub new_ip: Option<String>,
   pub new_hostname: Option<String>,
+  pub ingress_prefixes: Option<Vec<IngressPrefixV1T>>,
+  pub replace_ingress: bool,
 }
 impl Default for WGUpdateMemberRequestT {
   fn default() -> Self {
@@ -30022,6 +30321,8 @@ impl Default for WGUpdateMemberRequestT {
       member_id: None,
       new_ip: None,
       new_hostname: None,
+      ingress_prefixes: None,
+      replace_ingress: false,
     }
   }
 }
@@ -30042,11 +30343,17 @@ impl WGUpdateMemberRequestT {
     let new_hostname = self.new_hostname.as_ref().map(|x|{
       _fbb.create_string(x)
     });
+    let ingress_prefixes = self.ingress_prefixes.as_ref().map(|x|{
+      let w: Vec<_> = x.iter().map(|t| t.pack(_fbb)).collect();_fbb.create_vector(&w)
+    });
+    let replace_ingress = self.replace_ingress;
     WGUpdateMemberRequest::create(_fbb, &WGUpdateMemberRequestArgs{
       network_id,
       member_id,
       new_ip,
       new_hostname,
+      ingress_prefixes,
+      replace_ingress,
     })
   }
 }
