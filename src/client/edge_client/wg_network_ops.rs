@@ -2,9 +2,9 @@ use super::EdgeClient;
 use crate::error::{Result, TransportError};
 use crate::protocol::message::{
   WGCreateInviteResponseData, WGCreateNetworkResponseData, WGDeleteNetworkResponseData,
-  WGGetNetworkResponseData, WGJoinNetworkResponseData, WGLeaveNetworkResponseData,
-  WGListAvailableDevicesResponseData, WGListNetworksResponseData, WGNetworkRuntimeResponseData,
-  WGUpdateMemberResponseData, WGUpdateNetworkCIDRResponseData,
+  WGGetNetworkResponseData, WGIngressPrefixData, WGJoinNetworkResponseData,
+  WGLeaveNetworkResponseData, WGListAvailableDevicesResponseData, WGListNetworksResponseData,
+  WGNetworkRuntimeResponseData, WGUpdateMemberResponseData, WGUpdateNetworkCIDRResponseData,
   WGUpdateNetworkRelayModeResponseData,
 };
 use crate::protocol::{MessageBuilder, MessageReader, MessageType};
@@ -68,6 +68,8 @@ pub(super) trait WGNetworkOps {
     member_id: &str,
     new_ip: &str,
     new_hostname: &str,
+    ingress_prefixes: &[WGIngressPrefixData],
+    replace_ingress: bool,
   ) -> Result<WGUpdateMemberResponseData>;
 }
 
@@ -180,8 +182,19 @@ impl WGNetworkOps for EdgeClient {
     member_id: &str,
     new_ip: &str,
     new_hostname: &str,
+    ingress_prefixes: &[WGIngressPrefixData],
+    replace_ingress: bool,
   ) -> Result<WGUpdateMemberResponseData> {
-    EdgeClient::update_wg_member(self, network_id, member_id, new_ip, new_hostname).await
+    EdgeClient::update_wg_member(
+      self,
+      network_id,
+      member_id,
+      new_ip,
+      new_hostname,
+      ingress_prefixes,
+      replace_ingress,
+    )
+    .await
   }
 }
 
@@ -524,6 +537,8 @@ impl EdgeClient {
     member_id: &str,
     new_ip: &str,
     new_hostname: &str,
+    ingress_prefixes: &[WGIngressPrefixData],
+    replace_ingress: bool,
   ) -> Result<WGUpdateMemberResponseData> {
     let normalized_network_id = network_id.trim();
     let normalized_member_id = member_id.trim();
@@ -537,9 +552,11 @@ impl EdgeClient {
         "member_id is required".to_string(),
       ));
     }
-    if new_ip.trim().is_empty() && new_hostname.trim().is_empty() {
+    // An ingress-only replacement is valid: the owner may clear or replace
+    // the prefix set without touching the member's IP or hostname.
+    if new_ip.trim().is_empty() && new_hostname.trim().is_empty() && !replace_ingress {
       return Err(TransportError::Protocol(
-        "at least one of new_ip or new_hostname is required".to_string(),
+        "at least one of new_ip, new_hostname or replace_ingress is required".to_string(),
       ));
     }
 
@@ -555,6 +572,8 @@ impl EdgeClient {
       normalized_member_id,
       new_ip.trim(),
       new_hostname.trim(),
+      ingress_prefixes,
+      replace_ingress,
     );
 
     let response_data = self

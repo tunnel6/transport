@@ -485,7 +485,6 @@ pub struct JsWgIngressPrefix {
   pub prefix: String,
   pub kind: u32,
   pub mode: u32,
-  pub approved: bool,
   pub note: String,
 }
 
@@ -1036,7 +1035,6 @@ fn to_js_wg_network_member(
         prefix: prefix.prefix,
         kind: prefix.kind as u32,
         mode: prefix.mode as u32,
-        approved: prefix.approved,
         note: prefix.note,
       })
       .collect(),
@@ -2052,7 +2050,7 @@ impl JsEdgeClient {
   ) -> Result<JsWGUpdateMemberResult> {
     let client = self.get_client().await?;
     let result = client
-      .update_wg_member(&network_id, &member_id, &new_ip, &new_hostname)
+      .update_wg_member(&network_id, &member_id, &new_ip, &new_hostname, &[], false)
       .await
       .map_err(Error::from)?;
 

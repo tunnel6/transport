@@ -275,6 +275,18 @@ mod tests {
       auth.server_version = format!("v{minimum}");
       validate_auth_response(&auth).unwrap();
     }
+    // An Edge reporting exactly the bundled minimum must pass, including a
+    // v-prefixed RC-stage minimum such as v1.5.0-rc1.
+    let minimum = RELEASE_COMPATIBILITY.minimum_edge_version.trim();
+    if !minimum.is_empty() {
+      let mut auth = response(
+        PROTOCOL_MAJOR,
+        message::CompatibilityLevel::COMPAT_FULL,
+        message::CompatibilityReasonCode::OK_FULL,
+      );
+      auth.server_version = format!("v{minimum}");
+      validate_auth_response(&auth).unwrap();
+    }
   }
 
   #[test]

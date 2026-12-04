@@ -480,13 +480,12 @@ pub struct WGNetworkDetailData {
   pub coordinator_edge_id: String,
 }
 
-/// WG 成员声明的 ingress 前缀。Edge 在快照里只下发已审批条目。
+/// WG 成员声明的 ingress 前缀。声明即生效，快照里下发的都是合法条目。
 #[derive(Debug, Clone, Serialize, Default)]
 pub struct WGIngressPrefixData {
   pub prefix: String,
   pub kind: u8,
   pub mode: u8,
-  pub approved: bool,
   pub note: String,
 }
 
@@ -512,7 +511,7 @@ pub struct WGNetworkMemberData {
   pub observed_at: u64,
   /// Edge-issued identity generation; empty for legacy/ineligible members.
   pub membership_generation: String,
-  /// Approved ingress prefixes compiled into this peer's AllowedIPs.
+  /// Ingress prefixes declared by this peer, compiled into its AllowedIPs.
   pub ingress_prefixes: Vec<WGIngressPrefixData>,
 }
 
@@ -2040,18 +2039,45 @@ impl<'a> MessageBuilder<'a> {
     )
   }
 
+  /// Build an update-member request. `ingress_prefixes` only takes effect when
+  /// `replace_ingress` is true: FlatBuffers cannot distinguish an absent
+  /// vector from an empty one, so the explicit flag carries the "clear"
+  /// semantics the Edge relies on.
   pub fn wg_update_member_request(
     mut self,
     network_id: &str,
     member_id: &str,
     new_ip: &str,
     new_hostname: &str,
+    ingress_prefixes: &[WGIngressPrefixData],
+    replace_ingress: bool,
   ) -> Vec<u8> {
     let header = self.build_header(MessageType::WG_UPDATE_MEMBER);
     let network_id = self.builder.create_string(network_id);
     let member_id = self.builder.create_string(member_id);
     let new_ip = self.builder.create_string(new_ip);
     let new_hostname = self.builder.create_string(new_hostname);
+    let ingress_prefixes = if ingress_prefixes.is_empty() {
+      None
+    } else {
+      let offsets: Vec<WIPOffset<message::IngressPrefixV1>> = ingress_prefixes
+        .iter()
+        .map(|entry| {
+          let prefix = self.builder.create_string(&entry.prefix);
+          let note = self.builder.create_string(&entry.note);
+          message::IngressPrefixV1::create(
+            &mut self.builder,
+            &message::IngressPrefixV1Args {
+              prefix: Some(prefix),
+              kind: entry.kind,
+              mode: entry.mode,
+              note: Some(note),
+            },
+          )
+        })
+        .collect();
+      Some(self.builder.create_vector(&offsets))
+    };
 
     let body = WGUpdateMemberRequest::create(
       &mut self.builder,
@@ -2060,8 +2086,8 @@ impl<'a> MessageBuilder<'a> {
         member_id: Some(member_id),
         new_ip: Some(new_ip),
         new_hostname: Some(new_hostname),
-        ingress_prefixes: None,
-        replace_ingress: false,
+        ingress_prefixes,
+        replace_ingress,
       },
     );
 
@@ -2394,7 +2420,6 @@ fn parse_wg_network_member_info(info: message::WGNetworkMemberInfo<'_>) -> WGNet
             prefix: item.prefix().unwrap_or("").to_string(),
             kind: item.kind(),
             mode: item.mode(),
-            approved: item.approved(),
             note: item.note().unwrap_or("").to_string(),
           });
         }
@@ -4093,6 +4118,56 @@ mod tests {
       assert_eq!(header.session_id(), Some("owner-session"));
       assert_eq!(wire.body_as_edge_config_request().unwrap().config_json(), Some(config));
     }
+  }
+
+  #[test]
+  fn wg_update_member_request_carries_ingress_replacement() {
+    let prefixes = vec![
+      WGIngressPrefixData {
+        prefix: "192.168.50.0/24".into(),
+        kind: 1,
+        mode: 0,
+        note: "lab".into(),
+      },
+      WGIngressPrefixData {
+        prefix: "10.99.7.7/32".into(),
+        kind: 0,
+        mode: 1,
+        note: String::new(),
+      },
+    ];
+    let bytes = MessageBuilder::new()
+      .seq(7)
+      .session_id("session")
+      .wg_update_member_request("net", "member", "", "", &prefixes, true);
+    let wire = message::root_as_message(&bytes).unwrap();
+    let request = wire.body_as_wgupdate_member_request().unwrap();
+    assert_eq!(request.network_id(), Some("net"));
+    assert_eq!(request.member_id(), Some("member"));
+    assert!(request.replace_ingress());
+    let items = request.ingress_prefixes().unwrap();
+    assert_eq!(items.len(), 2);
+    assert_eq!(items.get(0).prefix(), Some("192.168.50.0/24"));
+    assert_eq!(items.get(0).kind(), 1);
+    assert_eq!(items.get(0).mode(), 0);
+    assert_eq!(items.get(0).note(), Some("lab"));
+    assert_eq!(items.get(1).prefix(), Some("10.99.7.7/32"));
+    assert_eq!(items.get(1).mode(), 1);
+
+    // IP/hostname edits keep the previous behaviour: no vector, no replace.
+    let bytes = MessageBuilder::new().seq(8).wg_update_member_request(
+      "net",
+      "member",
+      "10.24.0.5",
+      "",
+      &[],
+      false,
+    );
+    let wire = message::root_as_message(&bytes).unwrap();
+    let request = wire.body_as_wgupdate_member_request().unwrap();
+    assert!(!request.replace_ingress());
+    assert!(request.ingress_prefixes().is_none());
+    assert_eq!(request.new_ip(), Some("10.24.0.5"));
   }
 
   #[test]

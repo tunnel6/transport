@@ -25006,7 +25006,6 @@ impl<'a> IngressPrefixV1<'a> {
   pub const VT_PREFIX: flatbuffers::VOffsetT = 4;
   pub const VT_KIND: flatbuffers::VOffsetT = 6;
   pub const VT_MODE: flatbuffers::VOffsetT = 8;
-  pub const VT_APPROVED: flatbuffers::VOffsetT = 10;
   pub const VT_NOTE: flatbuffers::VOffsetT = 12;
 
   #[inline]
@@ -25021,7 +25020,6 @@ impl<'a> IngressPrefixV1<'a> {
     let mut builder = IngressPrefixV1Builder::new(_fbb);
     if let Some(x) = args.note { builder.add_note(x); }
     if let Some(x) = args.prefix { builder.add_prefix(x); }
-    builder.add_approved(args.approved);
     builder.add_mode(args.mode);
     builder.add_kind(args.kind);
     builder.finish()
@@ -25033,7 +25031,6 @@ impl<'a> IngressPrefixV1<'a> {
     });
     let kind = self.kind();
     let mode = self.mode();
-    let approved = self.approved();
     let note = self.note().map(|x| {
       x.to_string()
     });
@@ -25041,7 +25038,6 @@ impl<'a> IngressPrefixV1<'a> {
       prefix,
       kind,
       mode,
-      approved,
       note,
     }
   }
@@ -25068,13 +25064,6 @@ impl<'a> IngressPrefixV1<'a> {
     unsafe { self._tab.get::<u8>(IngressPrefixV1::VT_MODE, Some(0)).unwrap()}
   }
   #[inline]
-  pub fn approved(&self) -> bool {
-    // Safety:
-    // Created from valid Table for this object
-    // which contains a valid value in this slot
-    unsafe { self._tab.get::<bool>(IngressPrefixV1::VT_APPROVED, Some(false)).unwrap()}
-  }
-  #[inline]
   pub fn note(&self) -> Option<&'a str> {
     // Safety:
     // Created from valid Table for this object
@@ -25093,7 +25082,6 @@ impl flatbuffers::Verifiable for IngressPrefixV1<'_> {
      .visit_field::<flatbuffers::ForwardsUOffset<&str>>("prefix", Self::VT_PREFIX, false)?
      .visit_field::<u8>("kind", Self::VT_KIND, false)?
      .visit_field::<u8>("mode", Self::VT_MODE, false)?
-     .visit_field::<bool>("approved", Self::VT_APPROVED, false)?
      .visit_field::<flatbuffers::ForwardsUOffset<&str>>("note", Self::VT_NOTE, false)?
      .finish();
     Ok(())
@@ -25103,7 +25091,6 @@ pub struct IngressPrefixV1Args<'a> {
     pub prefix: Option<flatbuffers::WIPOffset<&'a str>>,
     pub kind: u8,
     pub mode: u8,
-    pub approved: bool,
     pub note: Option<flatbuffers::WIPOffset<&'a str>>,
 }
 impl<'a> Default for IngressPrefixV1Args<'a> {
@@ -25113,7 +25100,6 @@ impl<'a> Default for IngressPrefixV1Args<'a> {
       prefix: None,
       kind: 0,
       mode: 0,
-      approved: false,
       note: None,
     }
   }
@@ -25135,10 +25121,6 @@ impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> IngressPrefixV1Builder<'a, 'b, 
   #[inline]
   pub fn add_mode(&mut self, mode: u8) {
     self.fbb_.push_slot::<u8>(IngressPrefixV1::VT_MODE, mode, 0);
-  }
-  #[inline]
-  pub fn add_approved(&mut self, approved: bool) {
-    self.fbb_.push_slot::<bool>(IngressPrefixV1::VT_APPROVED, approved, false);
   }
   #[inline]
   pub fn add_note(&mut self, note: flatbuffers::WIPOffset<&'b  str>) {
@@ -25165,7 +25147,6 @@ impl core::fmt::Debug for IngressPrefixV1<'_> {
       ds.field("prefix", &self.prefix());
       ds.field("kind", &self.kind());
       ds.field("mode", &self.mode());
-      ds.field("approved", &self.approved());
       ds.field("note", &self.note());
       ds.finish()
   }
@@ -25176,7 +25157,6 @@ pub struct IngressPrefixV1T {
   pub prefix: Option<String>,
   pub kind: u8,
   pub mode: u8,
-  pub approved: bool,
   pub note: Option<String>,
 }
 impl Default for IngressPrefixV1T {
@@ -25185,7 +25165,6 @@ impl Default for IngressPrefixV1T {
       prefix: None,
       kind: 0,
       mode: 0,
-      approved: false,
       note: None,
     }
   }
@@ -25200,7 +25179,6 @@ impl IngressPrefixV1T {
     });
     let kind = self.kind;
     let mode = self.mode;
-    let approved = self.approved;
     let note = self.note.as_ref().map(|x|{
       _fbb.create_string(x)
     });
@@ -25208,7 +25186,6 @@ impl IngressPrefixV1T {
       prefix,
       kind,
       mode,
-      approved,
       note,
     })
   }
