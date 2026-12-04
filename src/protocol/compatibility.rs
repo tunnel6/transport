@@ -92,14 +92,9 @@ mod tests {
 
   fn response(major: u16, level: message::CompatibilityLevel, reason: message::CompatibilityReasonCode) -> AuthResponseData {
     AuthResponseData {
-      success: true, session_id: "session".into(), server_version: "1.3.0".into(),
-      error_code: 0, error_message: String::new(), server_time: 0,
-      negotiated_protocol_major: major, negotiated_protocol_minor: 0,
-      accepted_features: vec![], rejected_features: vec![],
-      compatibility_level: level.0, reason_code: reason.0,
       success: true,
       session_id: "session".into(),
-      // Must satisfy api/compatibility.json (minimumEdgeVersion = 1.5.0).
+      // Must satisfy the bundled release policy (api/compatibility.json).
       server_version: "1.5.0".into(),
       error_code: 0,
       error_message: String::new(),
@@ -271,6 +266,14 @@ mod tests {
     } else {
       assert!(matches!(validate_auth_response(&auth), Err(TransportError::Incompatible(issue))
         if issue.reason == CompatibilityReason::EdgeVersionTooOld));
+    }
+    // An Edge reporting exactly the bundled minimum must pass, including a
+    // v-prefixed RC-stage minimum such as v1.5.0-rc1.
+    let minimum = RELEASE_COMPATIBILITY.minimum_edge_version.trim();
+    if !minimum.is_empty() {
+      let mut auth = response(PROTOCOL_MAJOR, message::CompatibilityLevel::COMPAT_FULL, message::CompatibilityReasonCode::OK_FULL);
+      auth.server_version = format!("v{minimum}");
+      validate_auth_response(&auth).unwrap();
     }
   }
 
