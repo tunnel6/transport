@@ -701,10 +701,10 @@ impl flatbuffers::SimpleToVerifyInSlice for CompatibilityLevel {}
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 pub const ENUM_MIN_COMPATIBILITY_REASON_CODE: u16 = 0;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
-pub const ENUM_MAX_COMPATIBILITY_REASON_CODE: u16 = 2006;
+pub const ENUM_MAX_COMPATIBILITY_REASON_CODE: u16 = 2007;
 #[deprecated(since = "2.0.0", note = "Use associated constants instead. This will no longer be generated in 2021.")]
 #[allow(non_camel_case_types)]
-pub const ENUM_VALUES_COMPATIBILITY_REASON_CODE: [CompatibilityReasonCode; 10] = [
+pub const ENUM_VALUES_COMPATIBILITY_REASON_CODE: [CompatibilityReasonCode; 11] = [
   CompatibilityReasonCode::REASON_UNKNOWN,
   CompatibilityReasonCode::OK_FULL,
   CompatibilityReasonCode::OK_DEGRADED_REQUESTED_FEATURE_REJECTED,
@@ -715,6 +715,7 @@ pub const ENUM_VALUES_COMPATIBILITY_REASON_CODE: [CompatibilityReasonCode; 10] =
   CompatibilityReasonCode::INCOMPATIBLE_POLICY_BLOCKED,
   CompatibilityReasonCode::INCOMPATIBLE_SECURITY_BASELINE,
   CompatibilityReasonCode::INCOMPATIBLE_CAPABILITY_MISSING,
+  CompatibilityReasonCode::INCOMPATIBLE_CLIENT_VERSION_TOO_OLD,
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
@@ -732,9 +733,10 @@ impl CompatibilityReasonCode {
   pub const INCOMPATIBLE_POLICY_BLOCKED: Self = Self(2004);
   pub const INCOMPATIBLE_SECURITY_BASELINE: Self = Self(2005);
   pub const INCOMPATIBLE_CAPABILITY_MISSING: Self = Self(2006);
+  pub const INCOMPATIBLE_CLIENT_VERSION_TOO_OLD: Self = Self(2007);
 
   pub const ENUM_MIN: u16 = 0;
-  pub const ENUM_MAX: u16 = 2006;
+  pub const ENUM_MAX: u16 = 2007;
   pub const ENUM_VALUES: &'static [Self] = &[
     Self::REASON_UNKNOWN,
     Self::OK_FULL,
@@ -746,6 +748,7 @@ impl CompatibilityReasonCode {
     Self::INCOMPATIBLE_POLICY_BLOCKED,
     Self::INCOMPATIBLE_SECURITY_BASELINE,
     Self::INCOMPATIBLE_CAPABILITY_MISSING,
+    Self::INCOMPATIBLE_CLIENT_VERSION_TOO_OLD,
   ];
   /// Returns the variant's name or "" if unknown.
   pub fn variant_name(self) -> Option<&'static str> {
@@ -760,6 +763,7 @@ impl CompatibilityReasonCode {
       Self::INCOMPATIBLE_POLICY_BLOCKED => Some("INCOMPATIBLE_POLICY_BLOCKED"),
       Self::INCOMPATIBLE_SECURITY_BASELINE => Some("INCOMPATIBLE_SECURITY_BASELINE"),
       Self::INCOMPATIBLE_CAPABILITY_MISSING => Some("INCOMPATIBLE_CAPABILITY_MISSING"),
+      Self::INCOMPATIBLE_CLIENT_VERSION_TOO_OLD => Some("INCOMPATIBLE_CLIENT_VERSION_TOO_OLD"),
       _ => None,
     }
   }
@@ -6409,6 +6413,7 @@ impl<'a> AuthResponse<'a> {
   pub const VT_REJECTED_FEATURES: flatbuffers::VOffsetT = 22;
   pub const VT_COMPATIBILITY_LEVEL: flatbuffers::VOffsetT = 24;
   pub const VT_REASON_CODE: flatbuffers::VOffsetT = 26;
+  pub const VT_MINIMUM_CLIENT_VERSION: flatbuffers::VOffsetT = 28;
 
   #[inline]
   pub unsafe fn init_from_table(table: flatbuffers::Table<'a>) -> Self {
@@ -6421,6 +6426,7 @@ impl<'a> AuthResponse<'a> {
   ) -> flatbuffers::WIPOffset<AuthResponse<'bldr>> {
     let mut builder = AuthResponseBuilder::new(_fbb);
     builder.add_server_time(args.server_time);
+    if let Some(x) = args.minimum_client_version { builder.add_minimum_client_version(x); }
     if let Some(x) = args.rejected_features { builder.add_rejected_features(x); }
     if let Some(x) = args.accepted_features { builder.add_accepted_features(x); }
     if let Some(x) = args.error_message { builder.add_error_message(x); }
@@ -6458,6 +6464,9 @@ impl<'a> AuthResponse<'a> {
     });
     let compatibility_level = self.compatibility_level();
     let reason_code = self.reason_code();
+    let minimum_client_version = self.minimum_client_version().map(|x| {
+      x.to_string()
+    });
     AuthResponseT {
       success,
       session_id,
@@ -6471,6 +6480,7 @@ impl<'a> AuthResponse<'a> {
       rejected_features,
       compatibility_level,
       reason_code,
+      minimum_client_version,
     }
   }
 
@@ -6558,6 +6568,13 @@ impl<'a> AuthResponse<'a> {
     // which contains a valid value in this slot
     unsafe { self._tab.get::<CompatibilityReasonCode>(AuthResponse::VT_REASON_CODE, Some(CompatibilityReasonCode::REASON_UNKNOWN)).unwrap()}
   }
+  #[inline]
+  pub fn minimum_client_version(&self) -> Option<&'a str> {
+    // Safety:
+    // Created from valid Table for this object
+    // which contains a valid value in this slot
+    unsafe { self._tab.get::<flatbuffers::ForwardsUOffset<&str>>(AuthResponse::VT_MINIMUM_CLIENT_VERSION, None)}
+  }
 }
 
 impl flatbuffers::Verifiable for AuthResponse<'_> {
@@ -6579,6 +6596,7 @@ impl flatbuffers::Verifiable for AuthResponse<'_> {
      .visit_field::<flatbuffers::ForwardsUOffset<flatbuffers::Vector<'_, flatbuffers::ForwardsUOffset<&'_ str>>>>("rejected_features", Self::VT_REJECTED_FEATURES, false)?
      .visit_field::<CompatibilityLevel>("compatibility_level", Self::VT_COMPATIBILITY_LEVEL, false)?
      .visit_field::<CompatibilityReasonCode>("reason_code", Self::VT_REASON_CODE, false)?
+     .visit_field::<flatbuffers::ForwardsUOffset<&str>>("minimum_client_version", Self::VT_MINIMUM_CLIENT_VERSION, false)?
      .finish();
     Ok(())
   }
@@ -6596,6 +6614,7 @@ pub struct AuthResponseArgs<'a> {
     pub rejected_features: Option<flatbuffers::WIPOffset<flatbuffers::Vector<'a, flatbuffers::ForwardsUOffset<&'a str>>>>,
     pub compatibility_level: CompatibilityLevel,
     pub reason_code: CompatibilityReasonCode,
+    pub minimum_client_version: Option<flatbuffers::WIPOffset<&'a str>>,
 }
 impl<'a> Default for AuthResponseArgs<'a> {
   #[inline]
@@ -6613,6 +6632,7 @@ impl<'a> Default for AuthResponseArgs<'a> {
       rejected_features: None,
       compatibility_level: CompatibilityLevel::COMPAT_UNKNOWN,
       reason_code: CompatibilityReasonCode::REASON_UNKNOWN,
+      minimum_client_version: None,
     }
   }
 }
@@ -6671,6 +6691,10 @@ impl<'a: 'b, 'b, A: flatbuffers::Allocator + 'a> AuthResponseBuilder<'a, 'b, A> 
     self.fbb_.push_slot::<CompatibilityReasonCode>(AuthResponse::VT_REASON_CODE, reason_code, CompatibilityReasonCode::REASON_UNKNOWN);
   }
   #[inline]
+  pub fn add_minimum_client_version(&mut self, minimum_client_version: flatbuffers::WIPOffset<&'b  str>) {
+    self.fbb_.push_slot_always::<flatbuffers::WIPOffset<_>>(AuthResponse::VT_MINIMUM_CLIENT_VERSION, minimum_client_version);
+  }
+  #[inline]
   pub fn new(_fbb: &'b mut flatbuffers::FlatBufferBuilder<'a, A>) -> AuthResponseBuilder<'a, 'b, A> {
     let start = _fbb.start_table();
     AuthResponseBuilder {
@@ -6700,6 +6724,7 @@ impl core::fmt::Debug for AuthResponse<'_> {
       ds.field("rejected_features", &self.rejected_features());
       ds.field("compatibility_level", &self.compatibility_level());
       ds.field("reason_code", &self.reason_code());
+      ds.field("minimum_client_version", &self.minimum_client_version());
       ds.finish()
   }
 }
@@ -6718,6 +6743,7 @@ pub struct AuthResponseT {
   pub rejected_features: Option<Vec<String>>,
   pub compatibility_level: CompatibilityLevel,
   pub reason_code: CompatibilityReasonCode,
+  pub minimum_client_version: Option<String>,
 }
 impl Default for AuthResponseT {
   fn default() -> Self {
@@ -6734,6 +6760,7 @@ impl Default for AuthResponseT {
       rejected_features: None,
       compatibility_level: CompatibilityLevel::COMPAT_UNKNOWN,
       reason_code: CompatibilityReasonCode::REASON_UNKNOWN,
+      minimum_client_version: None,
     }
   }
 }
@@ -6764,6 +6791,9 @@ impl AuthResponseT {
     });
     let compatibility_level = self.compatibility_level;
     let reason_code = self.reason_code;
+    let minimum_client_version = self.minimum_client_version.as_ref().map(|x|{
+      _fbb.create_string(x)
+    });
     AuthResponse::create(_fbb, &AuthResponseArgs{
       success,
       session_id,
@@ -6777,6 +6807,7 @@ impl AuthResponseT {
       rejected_features,
       compatibility_level,
       reason_code,
+      minimum_client_version,
     })
   }
 }

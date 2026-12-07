@@ -13,7 +13,10 @@ pub mod pairing;
 pub use pairing::discover_pairing_certificates;
 pub(crate) mod utils;
 
-pub use cert::{generate_csr, generate_key_pair, CertRequestResult};
+pub use cert::{
+  generate_csr, generate_key_pair_for, identity_algorithm_for_chain, CertRequestResult,
+  ClientIdentityAlgorithm,
+};
 pub use connection::{connect_healthcheck, connect_mtls, TlsConnection};
 pub use edge_client::{
   AuthResult, EdgeClient, EdgeClientConfig, IceMessage, P2pChannelBinding, WGP2PEvent, ChannelConnectionEventData,

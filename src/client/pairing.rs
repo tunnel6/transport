@@ -3,7 +3,7 @@
 use crate::error::{Result, TransportError};
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
-use rustls::{ClientConfig, DigitallySignedStruct, SignatureScheme};
+use rustls::{DigitallySignedStruct, SignatureScheme};
 use std::{sync::Arc, time::Duration};
 
 #[derive(Debug)]
@@ -29,7 +29,7 @@ impl ServerCertVerifier for PairingDiscoveryVerifier {
       message,
       cert,
       signature,
-      &rustls::crypto::ring::default_provider().signature_verification_algorithms,
+      &crate::tls_provider::signature_verification_algorithms(),
     )
   }
   fn verify_tls13_signature(
@@ -42,13 +42,11 @@ impl ServerCertVerifier for PairingDiscoveryVerifier {
       message,
       cert,
       signature,
-      &rustls::crypto::ring::default_provider().signature_verification_algorithms,
+      &crate::tls_provider::signature_verification_algorithms(),
     )
   }
   fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
-    rustls::crypto::ring::default_provider()
-      .signature_verification_algorithms
-      .supported_schemes()
+    crate::tls_provider::signature_verification_algorithms().supported_schemes()
   }
 }
 
@@ -56,7 +54,8 @@ impl ServerCertVerifier for PairingDiscoveryVerifier {
 /// Never use this to authorize a business connection.
 pub async fn discover_pairing_certificates(host: &str, port: u16) -> Result<Vec<Vec<u8>>> {
   let operation = async {
-    let mut config = ClientConfig::builder()
+    let mut config = crate::tls_provider::client_builder()
+      .map_err(|error| TransportError::Tls(error.to_string()))?
       .dangerous()
       .with_custom_certificate_verifier(Arc::new(PairingDiscoveryVerifier))
       .with_no_client_auth();

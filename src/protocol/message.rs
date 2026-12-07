@@ -127,6 +127,8 @@ pub struct AuthResponseData {
   pub rejected_features: Vec<String>,
   pub compatibility_level: u8,
   pub reason_code: u16,
+  /// Edge-side minimum client product version; empty when the gate is disabled.
+  pub minimum_client_version: String,
 }
 
 /// 心跳响应结果
@@ -2698,6 +2700,7 @@ impl MessageReader {
             .unwrap_or_default(),
           compatibility_level,
           reason_code,
+          minimum_client_version: body.minimum_client_version().unwrap_or("").to_string(),
         }))
       }
       MessageType::CERT_RESPONSE => {
@@ -3508,6 +3511,7 @@ impl MessageReader {
         rejected_features: Vec::new(),
         compatibility_level: message::CompatibilityLevel::COMPAT_INCOMPATIBLE.0,
         reason_code: message::CompatibilityReasonCode::REASON_UNKNOWN.0,
+        minimum_client_version: String::new(),
       }),
       _ => Err("not an auth response"),
     }

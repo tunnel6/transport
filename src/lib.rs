@@ -8,6 +8,11 @@ mod debug;
 mod error;
 mod ice;
 mod protocol;
+mod tls_provider;
+
+#[cfg(test)]
+#[path = "../tests/common/mod.rs"]
+mod tls_test_support;
 
 // Re-export core modules for Rust consumers (always available)
 pub use client::*;

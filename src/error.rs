@@ -8,6 +8,10 @@ pub enum CompatibilityReason {
   ProtocolMismatch,
   EdgeVersionTooOld,
   EdgeVersionUnknown,
+  /// The Edge requires a newer client product version (reason_code 2007).
+  ClientVersionTooOld,
+  /// The client did not announce capabilities the Edge requires (reason_code 2006).
+  ClientCapabilityMissing,
 }
 
 #[derive(Clone, Debug, Error)]
@@ -16,6 +20,8 @@ pub struct CompatibilityError {
   pub reason: CompatibilityReason,
   pub edge_version: String,
   pub minimum_edge_version: String,
+  pub minimum_client_version: String,
+  pub client_version: String,
   pub client_protocol: String,
   pub edge_protocol: String,
   pub message: String,

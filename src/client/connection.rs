@@ -5,7 +5,7 @@
 use crate::client::cert_verifier::CaOnlyVerifier;
 use crate::error::{Result, TransportError};
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName};
-use rustls::{ClientConfig, RootCertStore};
+use rustls::RootCertStore;
 use socket2::{Socket, TcpKeepalive};
 use std::io::BufReader;
 use std::sync::Arc;
@@ -94,6 +94,13 @@ pub enum TlsConnection {
 }
 
 impl TlsConnection {
+  /// Expose the authenticated server chain for algorithm negotiation.
+  pub fn peer_certificates(&self) -> Option<&[CertificateDer<'static>]> {
+    match self {
+      Self::OneWay(stream) | Self::Mutual(stream) => stream.get_ref().1.peer_certificates(),
+    }
+  }
+
   /// 获取内部的读写流
   pub fn into_split(
     self,
@@ -131,7 +138,8 @@ pub async fn connect_one_way_tls(
   // 创建 TLS 配置(无客户端证书)，使用只验证 CA 链的自定义 verifier
   let verifier = CaOnlyVerifier::new(root_store)
     .map_err(|e| TransportError::Tls(format!("Failed to create verifier: {}", e)))?;
-  let mut config = ClientConfig::builder()
+  let mut config = crate::tls_provider::client_builder()
+    .map_err(|e| TransportError::Tls(format!("Failed to init TLS provider: {}", e)))?
     .dangerous()
     .with_custom_certificate_verifier(verifier)
     .with_no_client_auth();
@@ -191,7 +199,8 @@ pub async fn connect_healthcheck(
   // 创建 TLS 配置(无客户端证书),并设置健康检查用的 ALPN
   let verifier = CaOnlyVerifier::new(root_store)
     .map_err(|e| TransportError::Tls(format!("Failed to create verifier: {}", e)))?;
-  let mut config = ClientConfig::builder()
+  let mut config = crate::tls_provider::client_builder()
+    .map_err(|e| TransportError::Tls(format!("Failed to init TLS provider: {}", e)))?
     .dangerous()
     .with_custom_certificate_verifier(verifier)
     .with_no_client_auth();
@@ -267,7 +276,8 @@ pub async fn connect_mtls(
   // 创建 TLS 配置(带客户端证书)，使用只验证 CA 链的自定义 verifier
   let verifier = CaOnlyVerifier::new(root_store)
     .map_err(|e| TransportError::Tls(format!("Failed to create verifier: {}", e)))?;
-  let mut config = ClientConfig::builder()
+  let mut config = crate::tls_provider::client_builder()
+    .map_err(|e| TransportError::Tls(format!("Failed to init TLS provider: {}", e)))?
     .dangerous()
     .with_custom_certificate_verifier(verifier)
     .with_client_auth_cert(client_certs, client_key)

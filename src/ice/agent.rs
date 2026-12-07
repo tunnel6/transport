@@ -637,11 +637,15 @@ impl IceAgent {
     let alpn_bytes = vec![alpn.as_bytes().to_vec()];
 
     if is_server {
-      let mut server_crypto = rustls::ServerConfig::builder()
+      let mut server_crypto = crate::tls_provider::server_builder()
+        .map_err(|e| format!("tls provider: {}", e))?
         .with_client_cert_verifier(
-          rustls::server::WebPkiClientVerifier::builder(Arc::new(ca_certs.clone()))
-            .build()
-            .map_err(|e| format!("client verifier: {}", e))?,
+          rustls::server::WebPkiClientVerifier::builder_with_provider(
+            Arc::new(ca_certs.clone()),
+            crate::tls_provider::provider(),
+          )
+          .build()
+          .map_err(|e| format!("client verifier: {}", e))?,
         )
         .with_single_cert(certs.clone(), PrivateKeyDer::from(key.clone_key()))
         .map_err(|e| format!("server cert: {}", e))?;
@@ -655,7 +659,8 @@ impl IceAgent {
 
       let verifier = CaOnlyVerifier::new_allow_invalid_purpose(Arc::new(ca_certs))
         .map_err(|e| format!("p2p verifier: {}", e))?;
-      let mut client_crypto = rustls::ClientConfig::builder()
+      let mut client_crypto = crate::tls_provider::client_builder()
+        .map_err(|e| format!("tls provider: {}", e))?
         .dangerous()
         .with_custom_certificate_verifier(verifier)
         .with_client_auth_cert(certs, PrivateKeyDer::from(key))
@@ -683,7 +688,8 @@ impl IceAgent {
     } else {
       let verifier = CaOnlyVerifier::new_allow_invalid_purpose(Arc::new(ca_certs))
         .map_err(|e| format!("p2p verifier: {}", e))?;
-      let mut client_crypto = rustls::ClientConfig::builder()
+      let mut client_crypto = crate::tls_provider::client_builder()
+        .map_err(|e| format!("tls provider: {}", e))?
         .dangerous()
         .with_custom_certificate_verifier(verifier)
         .with_client_auth_cert(certs, PrivateKeyDer::from(key))
@@ -845,6 +851,80 @@ impl IceAgent {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[tokio::test]
+  async fn production_quic_endpoints_use_full_mldsa_client_auth_chains() {
+    use crate::tls_test_support::TestCa;
+    use rcgen::{ExtendedKeyUsagePurpose as Eku, PKCS_ML_DSA_87};
+    use rustls::pki_types::CertificateDer;
+
+    time::timeout(Duration::from_secs(10), async {
+      let ca = TestCa::new(&PKCS_ML_DSA_87);
+      // Production devices only have clientAuth, even when acting as QUIC server.
+      let responder = ca.issue("responder", vec![Eku::ClientAuth], &PKCS_ML_DSA_87, false);
+      let initiator = ca.issue("initiator", vec![Eku::ClientAuth], &PKCS_ML_DSA_87, false);
+      let make_agent = |identity: &crate::tls_test_support::Identity| {
+        IceAgent::new(IceAgentConfig {
+          client_cert_pem: identity.cert_pem.as_bytes().to_vec(),
+          client_key_pem: identity.key_pem.as_bytes().to_vec(),
+          ca_cert_pem: ca.root.pem().into_bytes(),
+          ..Default::default()
+        })
+        .0
+      };
+      let server_agent = make_agent(&responder);
+      let client_agent = make_agent(&initiator);
+      let socket = || {
+        let socket = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+        socket.set_nonblocking(true).unwrap();
+        socket
+      };
+      // Exercise the real ICE endpoint construction, including both verifiers.
+      let server = server_agent
+        .build_endpoint(socket(), true, "yat-p2p")
+        .unwrap();
+      let client = client_agent
+        .build_endpoint(socket(), false, "yat-p2p")
+        .unwrap();
+      let (accepted, connected) = tokio::join!(
+        server_agent.accept_connection(&server, Duration::from_secs(5)),
+        client_agent.connect_to_peer(
+          &client,
+          server.local_addr().unwrap(),
+          "yat-p2p",
+          Duration::from_secs(5)
+        ),
+      );
+      let accepted = accepted.unwrap();
+      let connected = connected.unwrap();
+      for (connection, expected) in [(&accepted, &initiator), (&connected, &responder)] {
+        let chain = connection
+          .peer_identity()
+          .unwrap()
+          .downcast::<Vec<CertificateDer<'static>>>()
+          .unwrap();
+        assert_eq!(
+          *chain, expected.chain,
+          "both directions must authenticate leaf+sub"
+        );
+      }
+      let send = async {
+        let mut stream = connected.open_uni().await.unwrap();
+        stream.write_all(b"p2p").await.unwrap();
+        stream.finish().unwrap();
+        stream.stopped().await.unwrap();
+      };
+      let receive = async {
+        let mut stream = accepted.accept_uni().await.unwrap();
+        assert_eq!(stream.read_to_end(16).await.unwrap(), b"p2p");
+      };
+      tokio::join!(send, receive);
+      client.close(0u32.into(), b"done");
+      server.close(0u32.into(), b"done");
+    })
+    .await
+    .expect("production QUIC handshake timed out");
+  }
 
   #[tokio::test]
   async fn duplicate_ice_start_during_punching_is_ignored() {

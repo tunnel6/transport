@@ -33,7 +33,9 @@ use tokio::sync::{mpsc, oneshot, Mutex, RwLock};
 use tokio::time::{interval, Duration};
 use tokio_rustls::client::TlsStream;
 
-use crate::client::cert::{generate_csr, generate_key_pair, CertRequestResult};
+use crate::client::cert::{
+  generate_csr, generate_key_pair_for, identity_algorithm_for_chain, CertRequestResult,
+};
 use crate::client::connection::{connect_mtls, connect_one_way_tls};
 use crate::client::framing::{read_frame, write_frame};
 use crate::client::utils::normalize_link_type;
@@ -449,11 +451,26 @@ impl EdgeClient {
     if !token.is_empty() || self.config.client_cert.is_none() || self.config.client_key.is_none() {
       super::enrollment::EnrollmentToken::parse(token)?;
     }
+    // Authenticate the target Edge before selecting a CSR key. This supports a
+    // single client binary against legacy P-256, RSA-3072, and ML-DSA-87 edges.
+    let enrollment_probe = connect_one_way_tls(
+      &self.config.host,
+      self.config.port,
+      &self.config.ca_cert,
+      self.config.server_name.as_deref(),
+      self.config.edge_id.as_deref(),
+    )
+    .await?;
+    let identity_algorithm = enrollment_probe
+      .peer_certificates()
+      .ok_or_else(|| TransportError::Certificate("Edge certificate chain is missing".into()))
+      .and_then(identity_algorithm_for_chain)?;
     // 生成密钥对和 CSR
-    let key_pair = generate_key_pair()?;
+    let key_pair = generate_key_pair_for(identity_algorithm)?;
     let csr = generate_csr(&key_pair, device_id)?;
 
     let response_data = if self.config.client_cert.is_some() && self.config.client_key.is_some() {
+      drop(enrollment_probe);
       self.connect().await?;
       let result = async {
         let auth = self.authenticate(device_id, "", env!("CARGO_PKG_VERSION"), &[], crate::PROTOCOL_MAJOR, crate::PROTOCOL_MINOR, &[], &[]).await?;
@@ -470,10 +487,7 @@ impl EdgeClient {
       self.disconnect_and_wait().await?;
       result?
     } else {
-      let connection = connect_one_way_tls(
-        &self.config.host, self.config.port, &self.config.ca_cert,
-        self.config.server_name.as_deref(), self.config.edge_id.as_deref(),
-      ).await?;
+      let connection = enrollment_probe;
       let (mut reader, mut writer) = connection.into_split();
       let message = MessageBuilder::new().seq(self.next_seq()).cert_request(token, device_id, &csr, scopes);
       write_frame(&mut writer, &message).await?;
@@ -905,7 +919,9 @@ impl EdgeClient {
     let response = MessageReader::parse_auth_response(&response_data)
       .map_err(|e| TransportError::Protocol(e.to_string()))?;
 
-    if let Err(error) = crate::protocol::compatibility::validate_auth_response(&response) {
+    if let Err(error) =
+      crate::protocol::compatibility::validate_auth_response(&response, client_version)
+    {
       let _ = self.disconnect().await;
       return Err(error);
     }
